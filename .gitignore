@@ -1,0 +1,29 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Editor Directories
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Debug & Testing
+debug_encoding.js
+debug_stringify.js
+coverage/
+
+# Translation Output (Optional: 如果不想提交翻译后的文件，取消注释下一行)
+# *.zh.md
