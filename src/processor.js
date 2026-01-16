@@ -108,8 +108,34 @@ export async function processMarkdown(rawContent) {
         }
     })))
 
+    // 5.5. 后处理：去除行内代码的反引号
+    // 用户要求：去除英文术语外面的反引号 (如 `project.config.json` -> project.config.json)
+    // 策略：将 inlineCode 节点转换为 text 节点
+    visit(tree, 'inlineCode', (node) => {
+        node.type = 'text'
+        // node.value 保持不变
+    })
+
     // 6. 序列化 AST
-    const newContent = processor.stringify(tree)
+    let newContent = processor.stringify(tree)
+
+    // 修复 remark-stringify 在 GFM 模式下仍强制转义单词内部下划线的问题
+    // 例如：mcp\_\_context7 替换为 mcp__context7
+    // 正则解释：
+    // (?<=\w)  : 前面是单词字符
+    // \\_      : 匹配被转义的下划线 (\_)
+    // (?=[\w\\]): 后面是单词字符，或者是反斜杠 (应对连续转义如 \_\_)
+    newContent = newContent.replace(/(?<=\w)\\_(?=[\w\\])/g, '_')
+
+    // 修复 remark-stringify 转义反引号的问题
+    // 翻译 API 可能会返回包含反引号的代码片段（如 `code`），remark 会将其视为普通文本并转义 (\`code\`)
+    // 我们将其还原为反引号，以便正确渲染为行内代码
+    newContent = newContent.replace(/\\`/g, '`')
+
+    // 修复剩余的 HTML 实体编码 (如 &#x4F7F;)
+    // 某些情况下，remark-stringify 或翻译 API 可能会残留十六进制实体
+    // 我们在生成最终字符串后再次进行解码，作为兜底
+    newContent = he.decode(newContent)
 
     // 7. 拼回 Frontmatter
     // gray-matter 的 stringify 会自动添加 --- 分隔符
